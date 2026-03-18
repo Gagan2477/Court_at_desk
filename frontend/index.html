@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>LegalAI Resolver</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  *{font-family:'Segoe UI',system-ui,sans-serif}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .fade-up{animation:fadeUp .35s ease forwards}
+  .grad{background:linear-gradient(135deg,#0F2A4A,#1565C0)}
+  .card{background:white;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 12px rgba(0,0,0,.04)}
+  input[type=range]{accent-color:#1565C0}
+  .tab-btn{flex:1;text-align:center;padding:8px 4px;border-radius:10px;font-size:13px;font-weight:500;transition:all .2s;cursor:pointer;color:#64748b}
+  .tab-btn.active{background:white;box-shadow:0 1px 3px rgba(0,0,0,.1);color:#0F2A4A;font-weight:700}
+  .mode-btn{border:2px solid #e2e8f0;border-radius:12px;padding:12px 16px;cursor:pointer;transition:all .2s;text-align:left}
+  .mode-btn.selected{border-color:#1565C0;background:#EFF6FF}
+  .step-dot{width:8px;height:8px;border-radius:50%;background:#CBD5E1;transition:background .3s}
+  .step-dot.done{background:#1565C0}
+  .step-dot.active{background:#1565C0;box-shadow:0 0 0 3px #BFDBFE}
+  input.field{width:100%;border:1.5px solid #e2e8f0;border-radius:10px;padding:9px 13px;font-size:13px;outline:none;transition:border .2s}
+  input.field:focus{border-color:#1565C0;box-shadow:0 0 0 3px #EFF6FF}
+  textarea.field{width:100%;border:1.5px solid #e2e8f0;border-radius:12px;padding:12px;font-size:13px;outline:none;resize:none;transition:border .2s;line-height:1.6}
+  textarea.field:focus{border-color:#1565C0;box-shadow:0 0 0 3px #EFF6FF}
+</style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+<!-- NAV -->
+<nav class="grad text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-50">
+  <div class="flex items-center gap-2 cursor-pointer" onclick="resetAll()">
+    <span class="text-xl">⚖️</span>
+    <span class="font-bold">LegalAI Resolver</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <button onclick="showHistory()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition flex items-center gap-1.5">
+      📂 My Cases
+    </button>
+    <div class="flex items-center gap-1.5 text-xs bg-white/10 px-3 py-1.5 rounded-full">
+      <span class="w-2 h-2 bg-green-400 rounded-full inline-block"></span>
+      4 Agents Online
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ PAGE: INTAKE ═══ -->
+<div id="pgIntake" class="max-w-2xl mx-auto px-4 py-8">
+
+  <div class="text-center mb-6 fade-up">
+    <h1 class="text-3xl font-extrabold text-slate-800 mb-2">Legal Dispute Resolver</h1>
+    <p class="text-slate-500 text-sm">Any dispute — monetary or non-monetary. AI analyzes, mediates, and settles.</p>
+  </div>
+
+  <div class="card p-6 fade-up">
+
+    <!-- MODE SELECTOR -->
+    <div class="mb-5">
+      <p class="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2.5">What do you need?</p>
+      <div class="grid grid-cols-2 gap-3">
+        <div id="modeFullBtn" class="mode-btn selected" onclick="selectMode('full')">
+          <div class="text-base mb-1">🤝 Full Resolution</div>
+          <div class="text-xs text-slate-500">Invite other party, negotiate via AI, get settlement</div>
+        </div>
+        <div id="modeAnalysisBtn" class="mode-btn" onclick="selectMode('analysis_only')">
+          <div class="text-base mb-1">📊 Analysis Only</div>
+          <div class="text-xs text-slate-500">Know your win chance, laws & whether to file case</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXAMPLE BUTTONS -->
+    <div class="flex gap-2 flex-wrap mb-4">
+      <span class="text-xs text-slate-400 font-medium self-center">Try:</span>
+      <button onclick="eg('rental')"   class="text-xs bg-blue-50   text-blue-700   px-3 py-1 rounded-full hover:bg-blue-100   transition">🏠 Rental</button>
+      <button onclick="eg('salary')"   class="text-xs bg-green-50  text-green-700  px-3 py-1 rounded-full hover:bg-green-100  transition">💼 Salary</button>
+      <button onclick="eg('assault')"  class="text-xs bg-red-50    text-red-700    px-3 py-1 rounded-full hover:bg-red-100    transition">⚠️ Assault</button>
+      <button onclick="eg('apology')"  class="text-xs bg-orange-50 text-orange-700 px-3 py-1 rounded-full hover:bg-orange-100 transition">🙏 Apology</button>
+      <button onclick="eg('consumer')" class="text-xs bg-purple-50 text-purple-700 px-3 py-1 rounded-full hover:bg-purple-100 transition">🛒 Consumer</button>
+    </div>
+
+    <!-- DISPUTE TEXT -->
+    <textarea id="disputeText" class="field mb-4" rows="5"
+      placeholder="Describe your dispute in plain language. What happened? Who is involved? What outcome do you want? (money, apology, restraining order, etc.)"></textarea>
+
+    <!-- NAMES -->
+    <div class="grid grid-cols-2 gap-3 mb-3">
+      <div>
+        <label class="text-xs font-semibold text-slate-500 block mb-1">Your Name</label>
+        <input id="claimantName" class="field" type="text" placeholder="Your full name"/>
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-500 block mb-1">Other Party's Name</label>
+        <input id="respondentName" class="field" type="text" placeholder="Their name (optional)"/>
+      </div>
+    </div>
+
+    <!-- EMAILS -->
+    <div class="grid grid-cols-2 gap-3 mb-2">
+      <div>
+        <label class="text-xs font-semibold text-slate-500 block mb-1">Your Email <span class="text-red-400">*</span></label>
+        <input id="claimantEmail" class="field" type="email" placeholder="you@email.com"/>
+      </div>
+      <div id="respondentEmailBox">
+        <label class="text-xs font-semibold text-slate-500 block mb-1">Their Email <span class="text-blue-500 font-normal">← invite sent here</span></label>
+        <input id="respondentEmail" class="field" type="email" placeholder="them@email.com"/>
+      </div>
+    </div>
+    <p id="analysisOnlyNote" class="hidden text-xs text-slate-400 mb-3 italic">Analysis only — no invite will be sent. You can use the results to decide whether to proceed.</p>
+
+    <button onclick="startAnalysis()" class="mt-4 w-full grad text-white py-3.5 rounded-xl font-bold hover:opacity-90 transition text-sm">
+      Analyze My Case →
+    </button>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="grid grid-cols-4 gap-3 mt-6">
+    <div class="card p-4 text-center">
+      <div class="text-2xl mb-1.5">📋</div>
+      <div class="text-xs font-bold text-slate-700">Intake</div>
+      <div class="text-xs text-slate-400 mt-0.5">Structures your case</div>
+    </div>
+    <div class="card p-4 text-center">
+      <div class="text-2xl mb-1.5">⚖️</div>
+      <div class="text-xs font-bold text-slate-700">Legal Research</div>
+      <div class="text-xs text-slate-400 mt-0.5">Maps applicable laws</div>
+    </div>
+    <div class="card p-4 text-center">
+      <div class="text-2xl mb-1.5">📊</div>
+      <div class="text-xs font-bold text-slate-700">Analytics</div>
+      <div class="text-xs text-slate-400 mt-0.5">Win probability</div>
+    </div>
+    <div class="card p-4 text-center">
+      <div class="text-2xl mb-1.5">🤝</div>
+      <div class="text-xs font-bold text-slate-700">Mediation</div>
+      <div class="text-xs text-slate-400 mt-0.5">AI guides settlement</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PAGE: LOADING ═══ -->
+<div id="pgLoading" class="hidden min-h-screen flex items-center justify-center">
+  <div class="card p-10 max-w-sm w-full text-center mx-4">
+    <div class="text-5xl mb-3">⚖️</div>
+    <h2 class="text-xl font-bold text-slate-800 mb-1">Analyzing Your Case</h2>
+    <p class="text-slate-400 text-sm mb-6">4 AI agents working in parallel...</p>
+    <div class="space-y-2.5 text-left mb-6">
+      <div id="ag1row" class="flex items-center gap-3 p-2.5 rounded-lg bg-slate-50 transition-all">
+        <span>📋</span><span class="text-sm text-slate-600 flex-1">Case Intake</span>
+        <span id="ag1s" class="text-slate-300 text-sm">◌</span>
+      </div>
+      <div id="ag2row" class="flex items-center gap-3 p-2.5 rounded-lg bg-slate-50 transition-all">
+        <span>⚖️</span><span class="text-sm text-slate-600 flex-1">Legal Research</span>
+        <span id="ag2s" class="text-slate-300 text-sm">◌</span>
+      </div>
+      <div id="ag3row" class="flex items-center gap-3 p-2.5 rounded-lg bg-slate-50 transition-all">
+        <span>📊</span><span class="text-sm text-slate-600 flex-1">Analytics</span>
+        <span id="ag3s" class="text-slate-300 text-sm">◌</span>
+      </div>
+      <div id="ag4row" class="flex items-center gap-3 p-2.5 rounded-lg bg-slate-50 transition-all">
+        <span>📄</span><span class="text-sm text-slate-600 flex-1">Documents</span>
+        <span id="ag4s" class="text-slate-300 text-sm">◌</span>
+      </div>
+    </div>
+    <div class="bg-slate-100 rounded-full h-1.5">
+      <div id="loadBar" class="grad h-1.5 rounded-full transition-all duration-700" style="width:0%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PAGE: RESULTS ═══ -->
+<div id="pgResults" class="hidden max-w-3xl mx-auto px-4 py-7">
+
+  <!-- Top bar -->
+  <div class="flex items-center justify-between mb-4">
+    <div>
+      <h2 class="text-xl font-bold text-slate-800">Case Analysis</h2>
+      <p id="caseIdTxt" class="text-xs text-slate-400 mt-0.5"></p>
+    </div>
+    <button onclick="resetAll()" class="text-xs text-slate-500 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition">← New Case</button>
+  </div>
+
+  <!-- TABS -->
+  <div class="flex bg-slate-100 rounded-xl p-1 mb-5 gap-1">
+    <div id="t1" class="tab-btn active" onclick="tab(1)">📊 Analysis</div>
+    <div id="t2" class="tab-btn" onclick="tab(2)" id="negotiateTabBtn">🤝 Negotiate</div>
+    <div id="t3" class="tab-btn" onclick="tab(3)">📄 Documents</div>
+  </div>
+
+  <!-- ── TAB 1: ANALYSIS ── -->
+  <div id="tab1">
+
+    <!-- Key stats -->
+    <div class="grid grid-cols-3 gap-3 mb-4 fade-up">
+      <div class="card p-4 text-center">
+        <div class="text-xs text-slate-400 font-semibold mb-1">WIN CHANCE</div>
+        <div id="n_win" class="text-3xl font-black text-blue-600"></div>
+      </div>
+      <div class="card p-4 text-center">
+        <div class="text-xs text-slate-400 font-semibold mb-1" id="demandLabel">CLAIM AMOUNT</div>
+        <div id="n_claim" class="text-2xl font-black text-slate-800 leading-tight"></div>
+      </div>
+      <div class="card p-4 text-center">
+        <div class="text-xs text-slate-400 font-semibold mb-1">LEGAL STANDING</div>
+        <div id="n_standing" class="text-xl font-black"></div>
+      </div>
+    </div>
+
+    <!-- Case summary + advisory -->
+    <div class="card p-5 mb-4 fade-up">
+      <div id="severityBadge" class="hidden inline-block text-xs font-bold px-3 py-1 rounded-full mb-2"></div>
+      <p id="caseSummary" class="text-sm text-slate-700 leading-relaxed mb-3"></p>
+
+      <!-- Advisory for criminal/severe cases -->
+      <div id="criminalAdvisory" class="hidden bg-red-50 border border-red-200 rounded-xl p-3 mb-3 text-sm text-red-700">
+        <b>⚠️ Important:</b> This appears to involve a potentially criminal matter.
+        Consider filing a police complaint (FIR) in addition to civil action.
+      </div>
+
+      <!-- Settlement range (monetary only) -->
+      <div id="settlementRange" class="hidden">
+        <div class="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">Recommended Settlement Range</div>
+        <div class="flex gap-2">
+          <div class="flex-1 bg-red-50 rounded-xl p-3 text-center">
+            <div class="text-xs text-red-400 font-medium">Minimum</div>
+            <div id="r_min" class="text-base font-black text-red-600"></div>
+          </div>
+          <div class="flex-1 bg-blue-50 rounded-xl p-3 text-center border-2 border-blue-200">
+            <div class="text-xs text-blue-500 font-medium">Optimal</div>
+            <div id="r_opt" class="text-base font-black text-blue-600"></div>
+          </div>
+          <div class="flex-1 bg-green-50 rounded-xl p-3 text-center">
+            <div class="text-xs text-green-500 font-medium">Maximum</div>
+            <div id="r_max" class="text-base font-black text-green-600"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommendation -->
+      <div id="recommendationBox" class="mt-3 bg-blue-50 border border-blue-100 rounded-xl p-3 text-sm text-blue-800"></div>
+    </div>
+
+    <!-- Laws -->
+    <div class="card p-5 mb-4 fade-up">
+      <div class="text-xs font-bold text-slate-400 uppercase tracking-wide mb-3">Applicable Laws</div>
+      <div id="lawsList" class="space-y-2"></div>
+    </div>
+
+    <!-- Analysis-only CTA -->
+    <div id="analysisOnlyCTA" class="hidden card p-5 mb-4 bg-amber-50 border border-amber-200 fade-up">
+      <div class="text-sm font-bold text-amber-800 mb-2">📊 Analysis Complete</div>
+      <p class="text-xs text-amber-700 mb-3">Based on this analysis, you can decide whether to proceed. Download the demand letter or court file from the Documents tab. If you decide to negotiate, start a new case and choose "Full Resolution".</p>
+      <button onclick="tab(3)" class="text-xs bg-amber-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-amber-700 transition">
+        📄 View Documents →
+      </button>
+    </div>
+
+    <!-- Full resolution invite -->
+    <div id="inviteBox" class="hidden card p-5 mb-4 border-2 border-blue-100 fade-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <div class="font-bold text-slate-800 text-sm mb-1">📧 Invite the Other Party</div>
+          <div id="inviteEmailTxt" class="text-xs text-slate-500"></div>
+          <div class="text-xs text-blue-500 mt-0.5">Powered by Azure Communication Services</div>
+        </div>
+        <button id="inviteBtn" onclick="sendInvite()"
+          class="grad text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:opacity-90 transition flex-shrink-0">
+          Send Invite
+        </button>
+      </div>
+    </div>
+    <div id="inviteSentBox" class="hidden card p-4 mb-4 bg-green-50 border border-green-200 fade-up">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">✅</span>
+        <div>
+          <div class="font-bold text-green-800 text-sm">Invite Sent via Azure!</div>
+          <div id="inviteSentTxt" class="text-xs text-green-600 mt-0.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <button id="goToNegBtn" class="hidden w-full card py-3.5 text-sm font-bold text-blue-600 hover:bg-blue-50 transition fade-up" onclick="tab(2)">
+      Go to Negotiation →
+    </button>
+  </div>
+
+  <!-- ── TAB 2: NEGOTIATE ── -->
+  <div id="tab2" class="hidden">
+
+    <!-- Round tracker -->
+    <div class="card p-4 mb-4 flex items-center justify-between">
+      <div class="text-sm font-bold text-slate-700">Negotiation</div>
+      <div class="flex items-center gap-2">
+        <div class="step-dot" id="dot1"></div>
+        <div class="step-dot" id="dot2"></div>
+        <div class="step-dot" id="dot3"></div>
+        <span id="roundTxt" class="text-xs text-slate-500 ml-2">Round 0 / 3</span>
+      </div>
+    </div>
+
+    <!-- Respondent status -->
+    <div id="respStatusBox" class="card p-4 mb-4">
+      <div class="flex items-center gap-3">
+        <span id="respStatusIcon" class="text-2xl">📧</span>
+        <div class="flex-1">
+          <div id="respStatusTitle" class="font-semibold text-sm text-slate-700"></div>
+          <div id="respStatusSub"   class="text-xs text-slate-400 mt-0.5"></div>
+        </div>
+        <button id="checkBtn" onclick="checkRespondentOffer()"
+          class="hidden text-xs text-blue-600 font-semibold border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition">
+          🔄 Check
+        </button>
+      </div>
+    </div>
+
+    <!-- Respondent offer (read only) -->
+    <div id="respOfferBox" class="hidden card p-4 mb-4 bg-green-50 border border-green-200">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-xs font-bold text-green-700 uppercase tracking-wide">Their Offer</div>
+          <div id="respOfferRound" class="text-xs text-green-500 mt-0.5"></div>
+        </div>
+        <div id="respOfferAmt" class="text-2xl font-black text-green-700"></div>
+      </div>
+    </div>
+
+    <!-- Your offer -->
+    <div id="offerSection" class="card p-5 mb-4">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm font-bold text-slate-700" id="offerSectionLabel">Your Offer</div>
+        <div id="claimantOfferDisplay" class="text-xl font-black text-blue-600"></div>
+      </div>
+      <input type="range" id="claimantSlider" class="w-full mb-1.5" oninput="updateSlider()"/>
+      <div class="flex justify-between text-xs text-slate-400">
+        <span id="sliderMin"></span><span id="sliderMax"></span>
+      </div>
+      <p class="text-xs text-slate-400 mt-2" id="nonMonetaryNote"></p>
+    </div>
+
+    <button id="negBtn" onclick="submitNegotiation()" disabled
+      class="w-full grad text-white py-3.5 rounded-xl font-bold transition text-sm opacity-40 cursor-not-allowed mb-5">
+      Submit to AI Mediator →
+    </button>
+
+    <!-- Round history -->
+    <div id="negHistory" class="space-y-4"></div>
+
+    <!-- Settled -->
+    <div id="settledBanner" class="hidden card p-8 text-center bg-green-50 border-2 border-green-300 mt-4">
+      <div class="text-5xl mb-3">🎉</div>
+      <div class="text-xl font-black text-green-700 mb-1">Case Settled!</div>
+      <div id="settledAmtTxt" class="text-3xl font-black text-green-800 my-2"></div>
+      <p class="text-sm text-green-600 mb-4">Settlement agreement emailed to both parties.</p>
+      <button onclick="tab(3)" class="bg-green-600 text-white px-6 py-2.5 rounded-xl font-bold text-sm hover:bg-green-700 transition">
+        📄 Download Agreement
+      </button>
+    </div>
+
+    <!-- Escalate -->
+    <div id="escalateBanner" class="hidden card p-8 text-center bg-red-50 border-2 border-red-200 mt-4">
+      <div class="text-5xl mb-3">🏛️</div>
+      <div class="text-xl font-black text-red-700 mb-2">Mediation Unsuccessful</div>
+      <p class="text-sm text-red-500 mb-4">3 rounds completed without agreement.<br/>Your court-ready file is prepared.</p>
+      <button onclick="tab(3)" class="bg-red-600 text-white px-6 py-2.5 rounded-xl font-bold text-sm hover:bg-red-700 transition">
+        📋 View Court Documents
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TAB 3: DOCUMENTS ── -->
+  <div id="tab3" class="hidden space-y-3">
+
+    <div class="card p-5 flex items-center gap-4">
+      <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-2xl flex-shrink-0">📄</div>
+      <div class="flex-1">
+        <div class="font-bold text-slate-800 text-sm">Legal Demand Notice</div>
+        <div class="text-xs text-slate-400 mt-1">Formal demand letter citing applicable laws. Send to other party as first step.</div>
+        <div class="flex gap-1.5 mt-2 flex-wrap">
+          <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">AI-drafted</span>
+          <span class="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Laws referenced</span>
+          <span class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">7-day deadline</span>
+        </div>
+      </div>
+      <button onclick="dl('demand')" class="grad text-white px-4 py-2 rounded-xl text-xs font-bold hover:opacity-90 transition flex-shrink-0">⬇ PDF</button>
+    </div>
+
+    <div class="card p-5 flex items-center gap-4 border-2 border-red-100">
+      <div class="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-2xl flex-shrink-0">🏛️</div>
+      <div class="flex-1">
+        <div class="font-bold text-slate-800 text-sm">Court-Ready Case File</div>
+        <div class="text-xs text-slate-400 mt-1">Statement of facts, legal arguments, evidence checklist, filing steps, witness guide. Completely different from demand letter.</div>
+        <div class="flex gap-1.5 mt-2 flex-wrap">
+          <span class="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">Evidence checklist</span>
+          <span class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">Filing steps</span>
+          <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Witness guide</span>
+        </div>
+      </div>
+      <button onclick="dl('court')" class="bg-red-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-red-700 transition flex-shrink-0">⬇ PDF</button>
+    </div>
+
+    <div id="settlementDocCard" class="hidden card p-5 flex items-center gap-4 bg-green-50 border border-green-200">
+      <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-2xl flex-shrink-0">✅</div>
+      <div class="flex-1">
+        <div class="font-bold text-green-800 text-sm">Settlement Agreement</div>
+        <div class="text-xs text-green-600 mt-1">Legally drafted settlement with payment terms, confidentiality, full & final release. Emailed to both parties.</div>
+      </div>
+      <button onclick="dl('settlement')" class="bg-green-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-green-700 transition flex-shrink-0">⬇ PDF</button>
+    </div>
+
+    <div class="card p-4 text-center bg-amber-50">
+      <p class="text-xs text-amber-700">⚠️ AI-generated documents are for informational purposes only. Consult a licensed attorney before formal legal action.</p>
+    </div>
+  </div>
+
+</div><!-- /pgResults -->
+
+<!-- ═══ PAGE: HISTORY ═══ -->
+<div id="pgHistory" class="hidden max-w-2xl mx-auto px-4 py-8">
+  <div class="flex items-center justify-between mb-5">
+    <h2 class="text-xl font-bold text-slate-800">My Cases</h2>
+    <button onclick="show('pgIntake')" class="text-xs text-slate-500 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition">← Back</button>
+  </div>
+
+  <div class="card p-5 mb-4">
+    <label class="text-xs font-semibold text-slate-500 block mb-2">Enter your email to load your case history</label>
+    <div class="flex gap-2">
+      <input id="historyEmail" class="field flex-1" type="email" placeholder="your@email.com"/>
+      <button onclick="loadHistory()" class="grad text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:opacity-90 transition">Load</button>
+    </div>
+  </div>
+
+  <div id="historyCases" class="space-y-3"></div>
+</div>
+
+<script>
+const API = 'https://nocourt-1.onrender.com'; // ← update with ngrok URL
+
+let S = {
+  caseId:null, analytics:null, case:null, legal:null,
+  mode:'full', roundsUsed:0, settled:false,
+  settledAmount:null, respondentOffer:null,
+};
+
+const EG = {
+  rental:   "My landlord is refusing to return my ₹50,000 security deposit after I moved out 2 months ago in Delhi. He claims damage but has never provided any proof. I have move-out photos showing perfect condition.",
+  salary:   "My employer has not paid my salary for 3 months. I work as a software developer in Bangalore at ₹75,000/month. I resigned and served full notice but they keep delaying. I have salary slips and employment contract.",
+  assault:  "My neighbor hit me with a rod during an argument last week in Mumbai. I have medical reports showing bruises and two witnesses who saw the incident. I want him to publicly apologize to my family and face legal consequences.",
+  apology:  "My former business partner spread false rumors about me to our clients, damaging my reputation and causing me to lose 3 contracts worth ₹3,00,000. I want a written public apology posted on LinkedIn and compensation for my losses.",
+  consumer: "I bought a laptop worth ₹85,000 online. It arrived with a cracked screen. The seller is refusing to replace it, claiming I caused the damage. I have an unboxing video showing damage in the sealed box.",
+};
+
+function eg(t){ document.getElementById('disputeText').value=EG[t]; }
+
+function selectMode(mode){
+  S.mode = mode;
+  document.getElementById('modeFullBtn').classList.toggle('selected', mode==='full');
+  document.getElementById('modeAnalysisBtn').classList.toggle('selected', mode==='analysis_only');
+  document.getElementById('respondentEmailBox').classList.toggle('opacity-40', mode==='analysis_only');
+  document.getElementById('respondentEmailBox').classList.toggle('pointer-events-none', mode==='analysis_only');
+  document.getElementById('analysisOnlyNote').classList.toggle('hidden', mode!=='analysis_only');
+}
+
+function show(id){
+  ['pgIntake','pgLoading','pgResults','pgHistory'].forEach(p=>
+    document.getElementById(p).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function tab(n){
+  [1,2,3].forEach(i=>{
+    document.getElementById('tab'+i).classList.add('hidden');
+    document.getElementById('t'+i).classList.remove('active');
+  });
+  document.getElementById('tab'+n).classList.remove('hidden');
+  document.getElementById('t'+n).classList.add('active');
+}
+
+function resetAll(){
+  S={caseId:null,analytics:null,case:null,legal:null,mode:'full',roundsUsed:0,settled:false,settledAmount:null,respondentOffer:null};
+  ['disputeText','claimantName','respondentName','claimantEmail','respondentEmail'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('negHistory').innerHTML='';
+  ['settledBanner','escalateBanner','settlementDocCard','inviteSentBox'].forEach(id=>
+    document.getElementById(id).classList.add('hidden'));
+  document.getElementById('inviteBox').classList.remove('hidden');
+  document.getElementById('respOfferBox').classList.add('hidden');
+  selectMode('full');
+  show('pgIntake');
+}
+
+function sym(){ return S.case?.currency==='INR'?'₹':S.case?.currency==='USD'?'$':(S.case?.currency||''); }
+function fmt(n){ return sym()+Number(n||0).toLocaleString(); }
+
+function animLoad(){
+  const rows=['ag1row','ag2row','ag3row','ag4row'];
+  const ss=['ag1s','ag2s','ag3s','ag4s'];
+  const ps=[25,52,75,92];
+  const delays=[300,2200,4500,6800];
+  rows.forEach((r,i)=>{
+    setTimeout(()=>{
+      document.getElementById(r).classList.add('bg-blue-50');
+      document.getElementById(ss[i]).innerHTML='<span style="display:inline-block;animation:spin 1s linear infinite;color:#1565C0">◌</span>';
+      document.getElementById('loadBar').style.width=ps[i]+'%';
+    },delays[i]);
+  });
+}
+
+async function startAnalysis(){
+  const text  = document.getElementById('disputeText').value.trim();
+  const cEmail= document.getElementById('claimantEmail').value.trim();
+  const rEmail= document.getElementById('respondentEmail').value.trim();
+  const cName = document.getElementById('claimantName').value.trim();
+  const rName = document.getElementById('respondentName').value.trim();
+
+  if(text.length<15){ alert('Please describe your dispute in more detail.'); return; }
+  if(!cEmail){ alert('Please enter your email.'); return; }
+  if(S.mode==='full' && !rEmail){ alert("Please enter the other party's email, or switch to Analysis Only mode."); return; }
+
+  show('pgLoading'); animLoad();
+
+  try{
+    const res=await fetch(`${API}/api/analyze`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        dispute_text:text, claimant_email:cEmail,
+        respondent_email:rEmail, claimant_name:cName,
+        respondent_name:rName, mode:S.mode
+      })
+    });
+    if(!res.ok){ const e=await res.json(); throw new Error(e.detail||JSON.stringify(e)); }
+    const data=await res.json();
+
+    document.getElementById('loadBar').style.width='100%';
+    ['ag1s','ag2s','ag3s','ag4s'].forEach(id=>document.getElementById(id).textContent='✓');
+    S.caseId=data.case_id; S.case=data.case;
+    S.analytics=data.analytics; S.legal=data.legal;
+    S.mode=data.mode||S.mode;
+
+    setTimeout(()=>{ show('pgResults'); renderResults(data); tab(1); },600);
+  }catch(e){ show('pgIntake'); alert('Error: '+e.message); }
+}
+
+function renderResults(data){
+  const {case_id,case:c,legal:l,analytics:a}=data;
+  const isMonetary=c.is_monetary!==false;
+
+  document.getElementById('caseIdTxt').textContent=
+    `Case #${case_id} · ${new Date().toLocaleDateString('en-IN',{dateStyle:'medium'})}`;
+
+  // Stats
+  document.getElementById('n_win').textContent=(a.win_probability||'N/A')+(a.win_probability?'%':'');
+
+  if(isMonetary){
+    document.getElementById('demandLabel').textContent='CLAIM AMOUNT';
+    document.getElementById('n_claim').textContent=fmt(c.claim_amount||0);
+  }else{
+    document.getElementById('demandLabel').textContent='DEMAND';
+    document.getElementById('n_claim').textContent=c.non_monetary_demand||'Non-monetary';
+    document.getElementById('n_claim').className='text-sm font-black text-slate-800 leading-tight';
+  }
+
+  const sl=document.getElementById('n_standing');
+  sl.textContent=l.legal_standing||'-';
+  const sc={STRONG:'text-green-600',MODERATE:'text-yellow-500',WEAK:'text-red-500'};
+  sl.className='text-xl font-black '+(sc[l.legal_standing]||'text-slate-700');
+
+  // Summary
+  document.getElementById('caseSummary').textContent=c.summary||'';
+
+  // Severity badge
+  const sev=c.severity;
+  if(sev){
+    const sevEl=document.getElementById('severityBadge');
+    sevEl.classList.remove('hidden');
+    const sevColors={LOW:'bg-green-100 text-green-700',MEDIUM:'bg-yellow-100 text-yellow-700',HIGH:'bg-orange-100 text-orange-700',CRIMINAL:'bg-red-100 text-red-700'};
+    sevEl.className='inline-block text-xs font-bold px-3 py-1 rounded-full mb-2 '+(sevColors[sev]||'bg-slate-100 text-slate-600');
+    sevEl.textContent={LOW:'Low Severity',MEDIUM:'Medium Severity',HIGH:'High Severity',CRIMINAL:'⚠️ Criminal Matter'}[sev]||sev;
+    if(sev==='CRIMINAL') document.getElementById('criminalAdvisory').classList.remove('hidden');
+  }
+
+  // Settlement range
+  const sr=a.recommended_settlement_range||{};
+  if(isMonetary && sr.optimal){
+    document.getElementById('settlementRange').classList.remove('hidden');
+    document.getElementById('r_min').textContent=fmt(sr.minimum||0);
+    document.getElementById('r_opt').textContent=fmt(sr.optimal||0);
+    document.getElementById('r_max').textContent=fmt(sr.maximum||0);
+  }
+
+  // Recommendation
+  const recMap={
+    NEGOTIATE:'🤝 Recommend: Try negotiation first — likely to resolve without court.',
+    SEND_NOTICE:'📬 Recommend: Send formal demand notice — often enough to get results.',
+    FILE_COMPLAINT:'📋 Recommend: File a consumer/labor complaint with the relevant authority.',
+    GO_TO_COURT:'⚖️ Recommend: Strong case for court — consider formal legal filing.'
+  };
+  document.getElementById('recommendationBox').textContent=
+    recMap[l.recommended_action]||l.legal_summary||'';
+
+  // Laws
+  const lawsEl=document.getElementById('lawsList');
+  lawsEl.innerHTML='';
+  (l.applicable_laws||[]).forEach(law=>{
+    const fc={CLAIMANT:'text-green-600 bg-green-50',RESPONDENT:'text-red-500 bg-red-50',NEUTRAL:'text-slate-500 bg-slate-50'};
+    lawsEl.innerHTML+=`
+      <div class="flex items-start gap-3 py-2 border-b border-slate-50 last:border-0">
+        <div class="flex-1">
+          <div class="text-sm font-semibold text-slate-800">${law.law_name}</div>
+          <div class="text-xs text-slate-400 mt-0.5">${law.description}</div>
+        </div>
+        <span class="text-xs px-2 py-0.5 rounded-full font-semibold flex-shrink-0 mt-0.5 ${fc[law.favors]||'text-slate-500 bg-slate-50'}">
+          ${law.favors==='CLAIMANT'?'↑ You':law.favors==='RESPONDENT'?'↓ Them':'Neutral'}
+        </span>
+      </div>`;
+  });
+
+  // Mode-specific elements
+  if(S.mode==='analysis_only'){
+    document.getElementById('analysisOnlyCTA').classList.remove('hidden');
+    document.getElementById('inviteBox').classList.add('hidden');
+    document.getElementById('goToNegBtn').classList.add('hidden');
+    document.getElementById('t2').style.opacity='0.4';
+    document.getElementById('t2').style.pointerEvents='none';
+  }else{
+    document.getElementById('analysisOnlyCTA').classList.add('hidden');
+    document.getElementById('inviteBox').classList.remove('hidden');
+    document.getElementById('goToNegBtn').classList.remove('hidden');
+    document.getElementById('inviteEmailTxt').textContent=
+      `Will be sent to: ${document.getElementById('respondentEmail').value}`;
+    setupNeg(c,a,isMonetary);
+    setRespStatus('not_invited');
+  }
+}
+
+async function sendInvite(){
+  const btn=document.getElementById('inviteBtn');
+  btn.textContent='⏳ Sending...'; btn.disabled=true;
+  try{
+    const res=await fetch(`${API}/api/send-invite`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({case_id:S.caseId})
+    });
+    if(!res.ok){ const e=await res.json(); throw new Error(e.detail); }
+    const rEmail=document.getElementById('respondentEmail').value;
+    document.getElementById('inviteBox').classList.add('hidden');
+    document.getElementById('inviteSentBox').classList.remove('hidden');
+    document.getElementById('inviteSentTxt').textContent=`Email sent to ${rEmail}`;
+    setRespStatus('waiting');
+  }catch(e){
+    btn.textContent='Send Invite'; btn.disabled=false;
+    alert('Failed: '+e.message);
+  }
+}
+
+function setupNeg(c,a,isMonetary){
+  if(!isMonetary){
+    document.getElementById('offerSectionLabel').textContent='Your Concession Level';
+    document.getElementById('nonMonetaryNote').textContent=
+      'Move slider: 0 = full demand, 100 = full concession';
+    const s=document.getElementById('claimantSlider');
+    s.min=0; s.max=100; s.value=20; s.step=5;
+    document.getElementById('sliderMin').textContent='Full demand';
+    document.getElementById('sliderMax').textContent='Full concession';
+    document.getElementById('claimantOfferDisplay').textContent='20% concession';
+    document.getElementById('claimantSlider').oninput=function(){
+      document.getElementById('claimantOfferDisplay').textContent=this.value+'% concession';
+    };
+    return;
+  }
+  const claim=Number(c.claim_amount)||10000;
+  const sr=a.recommended_settlement_range||{};
+  const s=document.getElementById('claimantSlider');
+  s.min=Math.round(claim*0.3); s.max=Math.round(claim*1.1);
+  s.value=sr.optimal||claim; s.step=Math.max(100,Math.round(claim*0.01));
+  document.getElementById('sliderMin').textContent=fmt(s.min);
+  document.getElementById('sliderMax').textContent=fmt(s.max);
+  document.getElementById('claimantSlider').oninput=updateSlider;
+  updateSlider();
+}
+
+function updateSlider(){
+  document.getElementById('claimantOfferDisplay').textContent=
+    fmt(document.getElementById('claimantSlider').value);
+}
+
+function setRespStatus(status){
+  const icon=document.getElementById('respStatusIcon');
+  const title=document.getElementById('respStatusTitle');
+  const sub=document.getElementById('respStatusSub');
+  const cb=document.getElementById('checkBtn');
+  const nb=document.getElementById('negBtn');
+
+  if(status==='not_invited'){
+    icon.textContent='📧'; title.textContent='Invite not sent yet';
+    sub.textContent='Send invite from Analysis tab first';
+    cb.classList.add('hidden'); nb.disabled=true;
+    nb.classList.add('opacity-40','cursor-not-allowed');
+  }else if(status==='waiting'){
+    icon.textContent='⏳'; title.textContent='Waiting for their response';
+    sub.textContent='Other party received email. Click Check when ready.';
+    cb.classList.remove('hidden'); nb.disabled=true;
+    nb.classList.add('opacity-40','cursor-not-allowed');
+  }else if(status==='replied'){
+    icon.textContent='✅'; title.textContent='Offer received!';
+    sub.textContent='Submit your offer to start AI mediation';
+    cb.classList.add('hidden'); nb.disabled=false;
+    nb.classList.remove('opacity-40','cursor-not-allowed');
+  }
+}
+
+async function checkRespondentOffer(){
+  const btn=document.getElementById('checkBtn');
+  btn.textContent='⏳'; btn.disabled=true;
+  try{
+    const res=await fetch(`${API}/api/case/${S.caseId}`);
+    const data=await res.json();
+    const cd=data.case_data;
+    const history=cd?.negotiation_history||[];
+    const rnd=history.length+1;
+    const offer=cd?.respondent_offers?.[String(rnd)];
+
+    if(offer!==undefined&&offer!==null){
+      S.respondentOffer=offer;
+      document.getElementById('respOfferBox').classList.remove('hidden');
+      document.getElementById('respOfferAmt').textContent=
+        S.case?.is_monetary!==false ? fmt(offer) : offer+'% concession';
+      document.getElementById('respOfferRound').textContent=`Round ${rnd}`;
+      setRespStatus('replied');
+    }else{
+      alert("They haven't submitted yet. Ask them to check their email.");
+    }
+  }catch(e){ alert('Error: '+e.message); }
+  btn.textContent='🔄 Check'; btn.disabled=false;
+}
+
+async function submitNegotiation(){
+  if(S.roundsUsed>=3||S.settled) return;
+  const offer=Number(document.getElementById('claimantSlider').value);
+  const btn=document.getElementById('negBtn');
+  btn.textContent='⏳ AI Mediating...'; btn.disabled=true;
+
+  try{
+    const res=await fetch(`${API}/api/negotiate`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({case_id:S.caseId,claimant_offer:offer})
+    });
+    if(!res.ok){ const e=await res.json(); throw new Error(e.detail); }
+    const data=await res.json();
+    S.roundsUsed=data.round;
+    updateRoundDots();
+    renderRoundCard(data,offer,data.respondent_offer);
+    btn.textContent=`Submit Round ${S.roundsUsed+1} →`;
+    btn.disabled=false;
+  }catch(e){
+    btn.textContent='Submit to AI Mediator →'; btn.disabled=false;
+    alert('Error: '+e.message);
+  }
+}
+
+function updateRoundDots(){
+  document.getElementById('roundTxt').textContent=`Round ${S.roundsUsed} / 3`;
+  [1,2,3].forEach(i=>{
+    const d=document.getElementById('dot'+i);
+    d.className='step-dot'+(i<S.roundsUsed?' done':i===S.roundsUsed?' active':'');
+  });
+}
+
+function renderRoundCard(data,cv,rv){
+  const r=data.result;
+  const rnd=data.round;
+  const isMonetary=S.case?.is_monetary!==false;
+  const cv_d=isMonetary?fmt(cv):(cv+'% concession');
+  const rv_d=isMonetary?fmt(rv):(rv+'% concession');
+  const ai_d=isMonetary?fmt(r.ai_proposed_amount):'AI Proposal';
+
+  const div=document.createElement('div');
+  div.id=`rcard-${rnd}`;
+  div.className='card p-5 border-l-4 border-blue-500';
+  div.innerHTML=`
+    <div class="flex items-center justify-between mb-4">
+      <div class="font-bold text-slate-800">Round ${rnd} Result</div>
+      <span class="text-xs bg-purple-100 text-purple-700 px-2.5 py-1 rounded-full font-semibold">${data.rounds_remaining} rounds left</span>
+    </div>
+    <div class="grid grid-cols-3 gap-2 mb-4">
+      <div class="bg-blue-50 rounded-xl p-3 text-center">
+        <div class="text-xs text-blue-500 font-semibold mb-1">Your Offer</div>
+        <div class="text-base font-black text-blue-700">${cv_d}</div>
+      </div>
+      <div class="bg-purple-50 rounded-xl p-3 text-center border-2 border-purple-200">
+        <div class="text-xs text-purple-500 font-semibold mb-1">🤖 AI Proposes</div>
+        <div class="text-base font-black text-purple-700">${ai_d}</div>
+      </div>
+      <div class="bg-green-50 rounded-xl p-3 text-center">
+        <div class="text-xs text-green-500 font-semibold mb-1">Their Offer</div>
+        <div class="text-base font-black text-green-700">${rv_d}</div>
+      </div>
+    </div>
+    <div class="bg-slate-50 rounded-xl p-3 mb-4 text-sm text-slate-600 leading-relaxed">${r.mediator_message||''}</div>
+    <div id="decision-${rnd}" class="border border-slate-200 rounded-xl p-4">
+      <div class="text-center mb-3">
+        <div class="text-sm font-bold text-slate-700">Accept <span class="text-purple-600">${ai_d}</span>?</div>
+        <div class="text-xs text-slate-400 mt-1">Both parties must accept to settle</div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="respondToProposal(${rnd},'accept',${r.ai_proposed_amount})"
+          class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl text-sm transition">
+          ✅ Accept
+        </button>
+        <button onclick="respondToProposal(${rnd},'reject',${r.ai_proposed_amount})"
+          class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition">
+          ❌ Reject
+        </button>
+      </div>
+      <div id="myDecision-${rnd}" class="text-center text-xs mt-2 text-slate-400"></div>
+    </div>
+    <div id="waitingOther-${rnd}" class="hidden mt-3 bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-center">
+      <div class="text-yellow-700 text-sm font-semibold">⏳ Waiting for other party's decision</div>
+      <div class="text-yellow-600 text-xs mt-1">They were emailed. Check if they decided:</div>
+      <button onclick="pollDecision(${rnd})" class="mt-2 text-xs text-blue-600 font-semibold border border-blue-200 px-3 py-1 rounded-lg hover:bg-blue-50 transition">
+        🔄 Check Decision
+      </button>
+    </div>`;
+
+  document.getElementById('negHistory').appendChild(div);
+  document.getElementById('offerSection').classList.add('hidden');
+  document.getElementById('negBtn').classList.add('hidden');
+  div.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+async function respondToProposal(rnd, action, proposedAmount){
+  const decisionEl=document.getElementById(`decision-${rnd}`);
+  decisionEl.querySelectorAll('button').forEach(b=>b.disabled=true);
+
+  try{
+    const res=await fetch(`${API}/api/proposal-response`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({case_id:S.caseId,party:'claimant',action,round_number:rnd})
+    });
+    if(!res.ok){ const e=await res.json(); throw new Error(e.detail); }
+    const data=await res.json();
+
+    document.getElementById(`myDecision-${rnd}`).innerHTML=
+      action==='accept'
+        ?'<span class="text-green-600 font-semibold">✅ You accepted</span>'
+        :'<span class="text-red-500 font-semibold">❌ You rejected</span>';
+
+    if(data.result_status==='settled'){
+      S.settled=true; S.settledAmount=data.settled_amount||proposedAmount;
+      showSettled(S.settledAmount);
+
+    }else if(data.result_status==='next_round'){
+      document.getElementById(`waitingOther-${rnd}`).classList.remove('hidden');
+      document.getElementById(`waitingOther-${rnd}`).innerHTML=`
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-center mt-2">
+          <div class="text-blue-700 font-semibold text-sm">📧 Round ${rnd+1} Started</div>
+          <div class="text-blue-500 text-xs mt-1">Other party emailed to submit Round ${rnd+1} offer.</div>
+          <button onclick="startNextRound(${rnd+1})" class="mt-2 text-xs text-blue-700 font-bold border border-blue-300 px-3 py-1 rounded-lg hover:bg-blue-100 transition">
+            🔄 Check for Round ${rnd+1} Offer
+          </button>
+        </div>`;
+
+    }else if(data.result_status==='escalate'){
+      showEscalate();
+
+    }else if(data.result_status==='waiting'){
+      document.getElementById(`waitingOther-${rnd}`).classList.remove('hidden');
+    }
+
+  }catch(e){
+    decisionEl.querySelectorAll('button').forEach(b=>b.disabled=false);
+    alert('Error: '+e.message);
+  }
+}
+
+async function pollDecision(rnd){
+  try{
+    const res=await fetch(`${API}/api/proposal-status/${S.caseId}/${rnd}`);
+    const data=await res.json();
+    if(data.status==='SETTLED'){ S.settled=true; S.settledAmount=data.settled_amount; showSettled(data.settled_amount); }
+    else if(data.status==='ESCALATED'){ showEscalate(); }
+    else if(data.claimant_decision&&data.respondent_decision){
+      document.getElementById(`waitingOther-${rnd}`).innerHTML=`
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-center mt-2">
+          <div class="text-blue-700 font-semibold text-sm">Round ${rnd+1} started</div>
+          <button onclick="startNextRound(${rnd+1})" class="mt-2 text-xs text-blue-700 font-bold border border-blue-300 px-3 py-1 rounded-lg hover:bg-blue-100 transition">
+            Check Round ${rnd+1} Offer →
+          </button>
+        </div>`;
+    }else{ alert("They haven't decided yet."); }
+  }catch(e){ alert('Error: '+e.message); }
+}
+
+function startNextRound(nextRnd){
+  S.respondentOffer=null;
+  document.getElementById('offerSection').classList.remove('hidden');
+  document.getElementById('negBtn').classList.remove('hidden');
+  document.getElementById('negBtn').textContent=`Submit Round ${nextRnd} →`;
+  document.getElementById('negBtn').disabled=true;
+  document.getElementById('negBtn').classList.add('opacity-40','cursor-not-allowed');
+  document.getElementById('respOfferBox').classList.add('hidden');
+  setRespStatus('waiting');
+}
+
+function showSettled(amount){
+  const isMonetary=S.case?.is_monetary!==false;
+  document.getElementById('settledAmtTxt').textContent=
+    isMonetary ? fmt(amount) : (S.case?.non_monetary_demand||'Agreement reached');
+  document.getElementById('settledBanner').classList.remove('hidden');
+  document.getElementById('settledBanner').scrollIntoView({behavior:'smooth'});
+  document.getElementById('settlementDocCard').classList.remove('hidden');
+}
+
+function showEscalate(){
+  document.getElementById('escalateBanner').classList.remove('hidden');
+  document.getElementById('escalateBanner').scrollIntoView({behavior:'smooth'});
+}
+
+function dl(type){
+  if(!S.caseId) return;
+  const urls={
+    demand:`${API}/api/download/${S.caseId}`,
+    settlement:`${API}/api/download-settlement/${S.caseId}`,
+    court:`${API}/api/download-court-file/${S.caseId}`,
+  };
+  window.open(urls[type],'_blank');
+}
+
+// ── HISTORY ───────────────────────────────────────────────
+function showHistory(){ show('pgHistory'); }
+
+async function loadHistory(){
+  const email=document.getElementById('historyEmail').value.trim();
+  if(!email){ alert('Enter your email'); return; }
+  try{
+    const res=await fetch(`${API}/api/my-cases`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email})
+    });
+    const data=await res.json();
+    const el=document.getElementById('historyCases');
+    el.innerHTML='';
+
+    if(!data.cases||data.cases.length===0){
+      el.innerHTML=`<div class="card p-6 text-center text-slate-400">No cases found for ${email}</div>`;
+      return;
+    }
+
+    const statusColors={
+      ANALYZED:'bg-blue-100 text-blue-700', INVITED:'bg-yellow-100 text-yellow-700',
+      RESPONDENT_REPLIED:'bg-orange-100 text-orange-700', NEGOTIATING:'bg-purple-100 text-purple-700',
+      SETTLED:'bg-green-100 text-green-700', ESCALATED:'bg-red-100 text-red-700',
+    };
+
+    data.cases.forEach(c=>{
+      const amt=c.is_monetary&&c.claim_amount
+        ? `${c.currency==='INR'?'₹':'$'}${Number(c.claim_amount).toLocaleString()}`
+        : 'Non-monetary';
+      el.innerHTML+=`
+        <div class="card p-4 flex items-center gap-4">
+          <div class="flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-bold text-slate-500">Case #${c.case_id}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${statusColors[c.status]||'bg-slate-100 text-slate-600'}">${c.status}</span>
+              <span class="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full capitalize">${c.role}</span>
+            </div>
+            <div class="text-sm text-slate-700">${c.summary||'No summary'}</div>
+            <div class="text-xs text-slate-400 mt-1">${amt} · ${new Date(c.created_at).toLocaleDateString('en-IN')}</div>
+          </div>
+          <button onclick="loadCase('${c.case_id}')" class="text-xs text-blue-600 font-semibold border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition flex-shrink-0">
+            Open →
+          </button>
+        </div>`;
+    });
+  }catch(e){ alert('Error: '+e.message); }
+}
+
+async function loadCase(caseId){
+  try{
+    const res=await fetch(`${API}/api/case/${caseId}`);
+    const data=await res.json();
+    const cd=data.case_data;
+    S.caseId=caseId;
+    S.case=cd.case; S.analytics=cd.analytics; S.legal=cd.legal;
+    S.mode=cd.mode||'full';
+    S.roundsUsed=(cd.negotiation_history||[]).length;
+
+    show('pgResults');
+    renderResults({case_id:caseId,case:cd.case,legal:cd.legal,analytics:cd.analytics,mode:S.mode});
+    tab(1);
+
+    // Restore invite state
+    if(cd.invite_sent){
+      document.getElementById('inviteBox').classList.add('hidden');
+      document.getElementById('inviteSentBox').classList.remove('hidden');
+      document.getElementById('inviteSentTxt').textContent=`Invite was sent to ${data.respondent_email}`;
+      setRespStatus('waiting');
+    }
+    if(cd.status==='SETTLED'){
+      document.getElementById('settlementDocCard').classList.remove('hidden');
+      showSettled(cd.settled_amount);
+      tab(2);
+    }
+    if(cd.status==='ESCALATED'){
+      showEscalate(); tab(2);
+    }
+  }catch(e){ alert('Error loading case: '+e.message); }
+}
+</script>
+</body>
+</html>
